@@ -3,3 +3,8 @@ data/clean/*
 data/archive/*
 logs/*.log
 *.tmp
+raw/*
+processed/*
+raw/*
+processed/*
+data/processed/*
