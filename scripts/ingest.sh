@@ -1,7 +1,7 @@
 #!/bin/bash
 
 TODAY=$(date +%Y-%m-%d)
-BASE_DIR="$HOME/tugas-wsoj"
+BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RAW_DIR="$BASE_DIR/data/raw/$TODAY"
 LOG_FILE="$BASE_DIR/logs/pipeline.log"
 
