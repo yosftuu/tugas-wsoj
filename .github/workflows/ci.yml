@@ -1,0 +1,24 @@
+name: WSOJ CI
+
+on:
+  push:
+    branches:
+      - main
+      - devops
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show project structure
+        run: ls -la
+
+      - name: Check Bash script syntax
+        run: bash -n scripts/*.sh

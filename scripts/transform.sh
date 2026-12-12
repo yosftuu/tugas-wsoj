@@ -1,7 +1,8 @@
 #!/bin/bash
 
 TODAY=$(date +%Y-%m-%d)
-BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BASE_DIR="$(dirname "$SCRIPT_DIR")"
 RAW_DIR="$BASE_DIR/data/raw/$TODAY"
 CLEAN_DIR="$BASE_DIR/data/clean/$TODAY"
 LOG_FILE="$BASE_DIR/logs/pipeline.log"
