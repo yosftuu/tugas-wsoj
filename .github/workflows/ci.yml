@@ -19,3 +19,6 @@ jobs:
 
       - name: Show project structure
         run: ls -la
+
+      - name: Check Bash script syntax
+        run: bash -n scripts/*.sh
