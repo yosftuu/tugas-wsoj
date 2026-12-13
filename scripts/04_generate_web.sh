@@ -57,6 +57,43 @@ END {
 }')
 
 # Membuat file CSS dashboard
+# Membuat titik grafik kelembapan dari 10 data pertama
+CHART_HUMIDITY_POINTS=$(tail -n +2 "$WEATHER_CSV" | head -n 10 | awk -F',' '
+{
+    value[NR] = $3 + 0
+    if (NR == 1 || value[NR] < min) min = value[NR]
+    if (NR == 1 || value[NR] > max) max = value[NR]
+    count = NR
+}
+END {
+    range = max - min
+    if (range == 0) range = 1
+
+    for (i = 1; i <= count; i++) {
+        x = 25 + (i - 1) * 48
+        y = 115 - ((value[i] - min) / range) * 85
+        printf "%.1f,%.1f ", x, y
+    }
+}')
+
+# Membuat titik grafik kecepatan angin dari 10 data pertama
+CHART_WIND_POINTS=$(tail -n +2 "$WEATHER_CSV" | head -n 10 | awk -F',' '
+{
+    value[NR] = $4 + 0
+    if (NR == 1 || value[NR] < min) min = value[NR]
+    if (NR == 1 || value[NR] > max) max = value[NR]
+    count = NR
+}
+END {
+    range = max - min
+    if (range == 0) range = 1
+
+    for (i = 1; i <= count; i++) {
+        x = 25 + (i - 1) * 48
+        y = 115 - ((value[i] - min) / range) * 85
+        printf "%.1f,%.1f ", x, y
+    }
+}')
 cat << 'CSSEOF' > "$WEB_DIR/style.css"
 * {
     box-sizing: border-box;
@@ -280,6 +317,30 @@ body {
     stroke-width: 3;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+.chart-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0;
+}
+
+.chart-btn {
+    padding: 8px 14px;
+    border: 1px solid #dbe3f0;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #475569;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.chart-btn:hover,
+.chart-btn.active {
+    background: #5d87ff;
+    color: #ffffff;
+    border-color: #5d87ff;
 }
 
 .chart-area {
@@ -509,8 +570,14 @@ cat << HTMLEOF > "$WEB_DIR/index.html"
         <section class="panels" id="weather">
 
             <div class="panel">
-                <h3>Temperature Overview</h3>
-                <div class="panel-subtitle">Grafik 10 data suhu pertama dari data cuaca</div>
+                <h3 id="chart-title">Temperature Overview</h3>
+		<div class="panel-subtitle">Grafik 10 data cuaca pertama</div>
+
+		<div class="chart-controls">
+                <button class="chart-btn active" data-chart="temperature">Suhu (°C)</button>
+                <button class="chart-btn" data-chart="humidity">Kelembapan (%)</button>
+                <button class="chart-btn" data-chart="wind">Kecepatan Angin (km/h)</button>
+		</div>
 
                 <svg class="chart" viewBox="0 0 500 155" role="img" aria-label="Grafik suhu">
                     <defs>
@@ -525,8 +592,8 @@ cat << HTMLEOF > "$WEB_DIR/index.html"
                     <line class="chart-grid" x1="15" y1="105" x2="485" y2="105"/>
                     <line class="chart-grid" x1="15" y1="135" x2="485" y2="135"/>
 
-                    <polygon class="chart-area" points="25,135 $CHART_POINTS 457,135"/>
-                    <polyline class="chart-line" points="$CHART_POINTS"/>
+                    <polygon id="chart-area" class="chart-area" points="25,135 $CHART_POINTS 457,135"/>
+		    <polyline id="chart-line" class="chart-line" points="$CHART_POINTS"/>
 
                 </svg>
                 <div class="panel-subtitle">Sumbu grafik menunjukkan urutan data, bukan waktu perkiraan.</div>
@@ -581,6 +648,44 @@ cat << HTMLEOF > "$WEB_DIR/index.html"
     </main>
 </div>
 
+<script>
+const chartData = {
+    temperature: {
+        title: "Temperature Overview",
+        points: "$CHART_POINTS"
+    },
+    humidity: {
+        title: "Humidity Overview",
+        points: "$CHART_HUMIDITY_POINTS"
+    },
+    wind: {
+        title: "Wind Speed Overview",
+        points: "$CHART_WIND_POINTS"
+    }
+};
+
+const chartTitle = document.getElementById("chart-title");
+const chartLine = document.getElementById("chart-line");
+const chartArea = document.getElementById("chart-area");
+const chartButtons = document.querySelectorAll(".chart-btn");
+
+chartButtons.forEach(button => {
+    button.addEventListener("click", function () {
+        const selected = this.dataset.chart;
+        const data = chartData[selected];
+
+        chartTitle.textContent = data.title;
+        chartLine.setAttribute("points", data.points);
+        chartArea.setAttribute(
+            "points",
+            "25,135 " + data.points + " 457,135"
+        );
+
+        chartButtons.forEach(btn => btn.classList.remove("active"));
+        this.classList.add("active");
+    });
+});
+</script>
 </body>
 </html>
 HTMLEOF
