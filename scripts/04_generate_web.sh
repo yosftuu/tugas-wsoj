@@ -13,64 +13,576 @@ WEATHER_CSV="$CLEAN_DIR/surabaya_weather_clean.csv"
 TRAFFIC_CSV="$CLEAN_DIR/apache_traffic_clean.csv"
 SUMMARY_TXT="$CLEAN_DIR/weather_summary.txt"
 
-cp "$WEATHER_CSV" "$WEB_DIR/surabaya_weather_latest.csv"
-[ -f "$TRAFFIC_CSV" ] && cp "$TRAFFIC_CSV" "$WEB_DIR/apache_traffic_latest.csv"
+mkdir -p "$WEB_DIR"
 
+# Menyalin data CSV ke folder website
+cp "$WEATHER_CSV" "$WEB_DIR/surabaya_weather_latest.csv"
+
+if [ -f "$TRAFFIC_CSV" ]; then
+    cp "$TRAFFIC_CSV" "$WEB_DIR/apache_traffic_latest.csv"
+    TRAFFIC_BUTTON='<a class="btn btn-green" href="apache_traffic_latest.csv" download><span>↓</span> Unduh Data Traffic Apache</a>'
+else
+    TRAFFIC_BUTTON='<span class="btn btn-disabled">Data Traffic Belum Tersedia</span>'
+fi
+
+# Mengambil ringkasan statistik cuaca
 TOTAL_REC=$(grep -i "Total Hourly Records" "$SUMMARY_TXT" | awk -F':' '{print $2}' | xargs)
 TEMP_MIN=$(grep -i "Minimum Temperature" "$SUMMARY_TXT" | awk -F':' '{print $2}' | xargs)
 TEMP_MAX=$(grep -i "Maximum Temperature" "$SUMMARY_TXT" | awk -F':' '{print $2}' | xargs)
 TEMP_MEAN=$(grep -i "Mean Temperature" "$SUMMARY_TXT" | awk -F':' '{print $2}' | xargs)
-UPDATED_AT=$(date '+%Y-%m-%d %H:%M:%S')
+UPDATED_AT=$(date '+%d %B %Y, %H:%M:%S')
 
+# Membuat baris tabel dari 10 data cuaca pertama
+TABLE_ROWS=$(tail -n +2 "$WEATHER_CSV" | head -n 10 | awk -F',' '{
+    printf "<tr><td>%s</td><td><strong>%.2f °C</strong></td><td>%s%%</td><td>%s km/h</td></tr>\n", $1, $2, $3, $4
+}')
+
+# Membuat titik grafik dari 10 data suhu pertama
+CHART_POINTS=$(tail -n +2 "$WEATHER_CSV" | head -n 10 | awk -F',' '
+{
+    value[NR] = $2 + 0
+    if (NR == 1 || value[NR] < min) min = value[NR]
+    if (NR == 1 || value[NR] > max) max = value[NR]
+    count = NR
+}
+END {
+    range = max - min
+    if (range == 0) range = 1
+
+    for (i = 1; i <= count; i++) {
+        x = 25 + (i - 1) * 48
+        y = 115 - ((value[i] - min) / range) * 85
+        printf "%.1f,%.1f ", x, y
+    }
+}')
+
+# Membuat file CSS dashboard
 cat << 'CSSEOF' > "$WEB_DIR/style.css"
-body { font-family: system-ui, sans-serif; background: #f1f5f9; color: #1e293b; margin: 0; padding: 2rem; }
-.container { max-width: 860px; margin: auto; background: #fff; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-h1 { margin-top: 0; color: #0f172a; }
-.badge { display: inline-block; padding: 4px 10px; background: #dcfce7; color: #166534; border-radius: 999px; font-weight: 700; font-size: 0.85rem; }
-.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 1.5rem 0; }
-.card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; text-align: center; }
-.card .label { font-size: 0.85rem; color: #64748b; }
-.card .val { font-size: 1.3rem; font-weight: 700; color: #2563eb; margin-top: 4px; }
-.actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
-.btn { display: inline-block; padding: 10px 16px; background: #2563eb; color: #fff; text-decoration: none; border-radius: 6px; font-weight: 600; }
-.btn.sec { background: #0f766e; }
-table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; }
-th, td { border: 1px solid #e2e8f0; padding: 8px 12px; text-align: left; }
-th { background: #f8fafc; }
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    background: #f5f7fb;
+    color: #202b3c;
+}
+
+.layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* SIDEBAR */
+.sidebar {
+    width: 245px;
+    background: #ffffff;
+    border-right: 1px solid #e8edf4;
+    padding: 28px 20px;
+    flex-shrink: 0;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 21px;
+    font-weight: 750;
+    margin-bottom: 45px;
+    color: #202b3c;
+}
+
+.brand-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: #5d87ff;
+    color: white;
+    font-size: 23px;
+}
+
+.nav-title {
+    color: #9aa6b8;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    margin: 25px 0 12px;
+}
+
+.nav-item {
+    display: block;
+    padding: 13px 14px;
+    margin-bottom: 7px;
+    border-radius: 9px;
+    color: #68778c;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.nav-item.active {
+    background: #5d87ff;
+    color: white;
+    font-weight: 650;
+}
+
+/* MAIN CONTENT */
+.main {
+    flex: 1;
+    min-width: 0;
+    padding: 30px;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    gap: 15px;
+}
+
+.topbar h1 {
+    font-size: 25px;
+    margin: 0;
+}
+
+.topbar p {
+    color: #8793a5;
+    margin: 7px 0 0;
+    font-size: 13px;
+}
+
+.status {
+    background: #e8f8ef;
+    color: #15945b;
+    padding: 9px 15px;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+/* WELCOME */
+.welcome {
+    background: linear-gradient(110deg, #e8f1ff, #f0f6ff);
+    border-radius: 15px;
+    padding: 23px 27px;
+    margin-bottom: 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.welcome h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+}
+
+.welcome p {
+    color: #71819a;
+    margin: 0;
+    font-size: 13px;
+}
+
+/* STATISTICS */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 23px;
+}
+
+.card {
+    background: #ffffff;
+    border: 1px solid #edf0f5;
+    border-radius: 13px;
+    padding: 21px;
+    box-shadow: 0 3px 12px rgba(30, 50, 80, 0.035);
+}
+
+.card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 17px;
+}
+
+.card-icon {
+    width: 43px;
+    height: 43px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    font-size: 21px;
+}
+
+.blue { background: #edf3ff; color: #5d87ff; }
+.orange { background: #fff3e8; color: #f59e0b; }
+.cyan { background: #e8faff; color: #06a6c8; }
+.green { background: #e9f9f1; color: #16a36a; }
+
+.card-label {
+    color: #8793a5;
+    font-size: 13px;
+}
+
+.card-value {
+    font-size: 25px;
+    font-weight: 750;
+    margin-top: 7px;
+    color: #202b3c;
+}
+
+/* PANELS */
+.panels {
+    display: grid;
+    grid-template-columns: 1.7fr 1fr;
+    gap: 20px;
+    margin-bottom: 23px;
+}
+
+.panel {
+    background: #ffffff;
+    border: 1px solid #edf0f5;
+    border-radius: 13px;
+    padding: 23px;
+    box-shadow: 0 3px 12px rgba(30, 50, 80, 0.035);
+    min-width: 0;
+}
+
+.panel h3 {
+    font-size: 17px;
+    margin: 0 0 7px;
+}
+
+.panel-subtitle {
+    font-size: 12px;
+    color: #94a0b1;
+    margin-bottom: 20px;
+}
+
+.chart {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.chart-grid {
+    stroke: #edf0f5;
+    stroke-width: 1;
+    stroke-dasharray: 4 5;
+}
+
+.chart-line {
+    fill: none;
+    stroke: #5d87ff;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.chart-area {
+    fill: url(#chartFill);
+}
+
+/* DATA TABLE */
+.table-panel {
+    background: white;
+    border: 1px solid #edf0f5;
+    border-radius: 13px;
+    padding: 23px;
+    overflow: hidden;
+}
+
+.table-panel h3 {
+    margin: 0 0 7px;
+    font-size: 17px;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 17px;
+    min-width: 550px;
+}
+
+th {
+    background: #f6f8fc;
+    color: #748197;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    padding: 14px;
+}
+
+td {
+    padding: 14px;
+    border-bottom: 1px solid #edf0f5;
+    font-size: 13px;
+    color: #536176;
+}
+
+tr:last-child td {
+    border-bottom: none;
+}
+
+/* DOWNLOAD BUTTONS */
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 16px;
+    border-radius: 8px;
+    background: #5d87ff;
+    color: white;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.btn-green {
+    background: #16a36a;
+}
+
+.btn-disabled {
+    background: #e8edf4;
+    color: #8793a5;
+}
+
+.footer {
+    color: #9aa5b5;
+    font-size: 11px;
+    text-align: center;
+    margin-top: 28px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 1050px) {
+    .cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .panels {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .sidebar {
+        display: none;
+    }
+
+    .main {
+        padding: 18px;
+    }
+
+    .cards {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .card {
+        padding: 15px;
+    }
+
+    .card-value {
+        font-size: 20px;
+    }
+
+    .topbar h1 {
+        font-size: 20px;
+    }
+
+    .welcome {
+        padding: 19px;
+    }
+}
+
+@media (max-width: 400px) {
+    .cards {
+        grid-template-columns: 1fr;
+    }
+}
 CSSEOF
 
-TABLE_ROWS=$(tail -n +2 "$WEATHER_CSV" | head -n 10 | awk -F',' '{printf "<tr><td>%s</td><td>%s &deg;C</td><td>%s%%</td><td>%s km/h</td></tr>\n", $1, $2, $3, $4}')
-
+# Membuat halaman HTML dashboard
 cat << HTMLEOF > "$WEB_DIR/index.html"
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <title>Self-Hosted Data Portal - Surabaya Weather</title>
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WSOJ Weather & Traffic Analytics</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="container">
-    <h1>Portal Data Cuaca &amp; Traffic Web Server</h1>
-    <p>Status Pipeline: <span class="badge">HEALTHY</span> &nbsp;|&nbsp; Terakhir diperbarui: $UPDATED_AT</p>
-    <div class="cards">
-      <div class="card"><div class="label">Total Data</div><div class="val">$TOTAL_REC Jam</div></div>
-      <div class="card"><div class="label">Suhu Rata-Rata</div><div class="val">$TEMP_MEAN</div></div>
-      <div class="card"><div class="label">Suhu Minimum</div><div class="val">$TEMP_MIN</div></div>
-      <div class="card"><div class="label">Suhu Maksimum</div><div class="val">$TEMP_MAX</div></div>
-    </div>
-    <div class="actions">
-      <a class="btn" href="surabaya_weather_latest.csv" download>Unduh Data Cuaca Bersih (CSV)</a>
-      <a class="btn sec" href="apache_traffic_latest.csv" download>Unduh Data Traffic Apache (CSV)</a>
-    </div>
-    <h2>Pratinjau 10 Jam Pertama</h2>
-    <table>
-      <tr><th>Waktu</th><th>Suhu</th><th>Kelembapan</th><th>Kecepatan Angin</th></tr>
-      $TABLE_ROWS
-    </table>
-  </div>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">☀</div>
+            <span>WSOJ Portal</span>
+        </div>
+
+        <div class="nav-title">MAIN MENU</div>
+        <a class="nav-item active" href="index.html">▦ &nbsp; Dashboard</a>
+        <a class="nav-item" href="#weather">☁ &nbsp; Weather Data</a>
+        <a class="nav-item" href="#traffic">▤ &nbsp; Traffic Data</a>
+
+        <div class="nav-title">DATA MANAGEMENT</div>
+        <a class="nav-item" href="surabaya_weather_latest.csv" download>↓ &nbsp; Weather CSV</a>
+        <a class="nav-item" href="apache_traffic_latest.csv" download>↓ &nbsp; Traffic CSV</a>
+    </aside>
+
+    <main class="main">
+
+        <header class="topbar">
+            <div>
+                <h1>Weather Analytics</h1>
+                <p>Monitoring cuaca Surabaya dan aktivitas web server</p>
+            </div>
+            <div class="status">● SYSTEM HEALTHY</div>
+        </header>
+
+        <section class="welcome">
+            <div>
+                <h2>Welcome to WSOJ Dashboard 👋</h2>
+                <p>Data monitoring yang diperbarui secara otomatis melalui pipeline.</p>
+                <p style="margin-top:10px">Terakhir diperbarui: $UPDATED_AT</p>
+            </div>
+            <div style="font-size:45px">🌤️</div>
+        </section>
+
+        <section class="cards">
+
+            <div class="card">
+                <div class="card-top">
+                    <span class="card-label">Total Data Cuaca</span>
+                    <div class="card-icon blue">▤</div>
+                </div>
+                <div class="card-value">$TOTAL_REC</div>
+                <div class="card-label">Total data per jam</div>
+            </div>
+
+            <div class="card">
+                <div class="card-top">
+                    <span class="card-label">Suhu Rata-rata</span>
+                    <div class="card-icon orange">🌡</div>
+                </div>
+                <div class="card-value">$TEMP_MEAN</div>
+                <div class="card-label">Temperatur rata-rata</div>
+            </div>
+
+            <div class="card">
+                <div class="card-top">
+                    <span class="card-label">Suhu Minimum</span>
+                    <div class="card-icon cyan">❄</div>
+                </div>
+                <div class="card-value">$TEMP_MIN</div>
+                <div class="card-label">Temperatur terendah</div>
+            </div>
+
+            <div class="card">
+                <div class="card-top">
+                    <span class="card-label">Suhu Maksimum</span>
+                    <div class="card-icon green">☀</div>
+                </div>
+                <div class="card-value">$TEMP_MAX</div>
+                <div class="card-label">Temperatur tertinggi</div>
+            </div>
+
+        </section>
+
+        <section class="panels" id="weather">
+
+            <div class="panel">
+                <h3>Temperature Overview</h3>
+                <div class="panel-subtitle">Grafik 10 data suhu pertama dari data cuaca</div>
+
+                <svg class="chart" viewBox="0 0 500 155" role="img" aria-label="Grafik suhu">
+                    <defs>
+                        <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#5d87ff" stop-opacity=".25"/>
+                            <stop offset="100%" stop-color="#5d87ff" stop-opacity="0"/>
+                        </linearGradient>
+                    </defs>
+
+                    <line class="chart-grid" x1="15" y1="25" x2="485" y2="25"/>
+                    <line class="chart-grid" x1="15" y1="65" x2="485" y2="65"/>
+                    <line class="chart-grid" x1="15" y1="105" x2="485" y2="105"/>
+                    <line class="chart-grid" x1="15" y1="135" x2="485" y2="135"/>
+
+                    <polygon class="chart-area" points="25,135 $CHART_POINTS 457,135"/>
+                    <polyline class="chart-line" points="$CHART_POINTS"/>
+
+                </svg>
+                <div class="panel-subtitle">Sumbu grafik menunjukkan urutan data, bukan waktu perkiraan.</div>
+            </div>
+
+            <div class="panel" id="traffic">
+                <h3>Data Downloads</h3>
+                <div class="panel-subtitle">Unduh hasil pengolahan data pipeline</div>
+
+                <div style="background:#edf3ff;padding:18px;border-radius:10px;margin-bottom:13px">
+                    <div style="font-size:25px">🌦️</div>
+                    <strong>Weather Dataset</strong>
+                    <p style="font-size:12px;color:#748197">Data cuaca Surabaya yang telah dibersihkan.</p>
+                    <a class="btn" href="surabaya_weather_latest.csv" download>↓ Unduh CSV</a>
+                </div>
+
+                <div style="background:#e9f9f1;padding:18px;border-radius:10px">
+                    <div style="font-size:25px">📊</div>
+                    <strong>Apache Traffic Dataset</strong>
+                    <p style="font-size:12px;color:#748197">Data aktivitas akses web server Apache.</p>
+                    $TRAFFIC_BUTTON
+                </div>
+            </div>
+
+        </section>
+
+        <section class="table-panel">
+            <h3>Weather Data Preview</h3>
+            <div class="panel-subtitle">Pratinjau 10 data cuaca pertama</div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Waktu</th>
+                            <th>Suhu</th>
+                            <th>Kelembapan</th>
+                            <th>Kecepatan Angin</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        $TABLE_ROWS
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer class="footer">
+            WSOJ Automated Data Pipeline &nbsp; | &nbsp; Self-Hosted Data Portal
+        </footer>
+
+    </main>
+</div>
+
 </body>
 </html>
 HTMLEOF
 
-echo "[OK] Dashboard web berhasil diperbarui di $WEB_DIR/index.html" | tee -a "$LOG_FILE"
+echo "[OK] Dashboard Light Mode berhasil dibuat di $WEB_DIR/index.html" | tee -a "$LOG_FILE"
