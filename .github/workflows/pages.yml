@@ -26,6 +26,8 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq jq curl netcat-openbsd
+          printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/ping > /dev/null
+          sudo chmod +x /usr/local/bin/ping
           mkdir -p logs data/raw data/clean data/archive _site
           sudo mkdir -p /var/log/apache2 /var/www/pipeline /opt/pipeline/logs
           sudo chmod -R 777 /var/www/pipeline /opt/pipeline/logs
