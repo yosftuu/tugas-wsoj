@@ -476,6 +476,94 @@ tr:last-child td {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* =========================
+   DARK MODE
+========================= */
+
+body.dark-mode {
+    background: #111827;
+    color: #e5e7eb;
+}
+
+body.dark-mode .sidebar,
+body.dark-mode .card,
+body.dark-mode .panel,
+body.dark-mode .table-panel {
+    background: #1f2937;
+    border-color: #374151;
+    color: #e5e7eb;
+}
+
+body.dark-mode .brand,
+body.dark-mode .topbar h1,
+body.dark-mode .card-value,
+body.dark-mode .panel h3,
+body.dark-mode .table-panel h3 {
+    color: #f9fafb;
+}
+
+body.dark-mode .topbar p,
+body.dark-mode .card-label,
+body.dark-mode .panel-subtitle {
+    color: #9ca3af;
+}
+
+body.dark-mode .welcome {
+    background: linear-gradient(110deg, #263750, #1e293b);
+    color: #f9fafb;
+}
+
+body.dark-mode .status {
+    background: #064e3b;
+    color: #6ee7b7;
+}
+
+body.dark-mode table th {
+    background: #374151;
+    color: #e5e7eb;
+}
+
+body.dark-mode table td {
+    border-color: #374151;
+    color: #d1d5db;
+}
+
+body.dark-mode table tr:hover {
+    background: #273449;
+}
+
+body.dark-mode .nav-item {
+    color: #d1d5db;
+}
+
+body.dark-mode .nav-item.active {
+    background: #3b82f6;
+    color: white;
+}
+
+body.dark-mode .footer {
+    color: #9ca3af;
+}
+
+.theme-btn {
+    border: 1px solid #d8deea;
+    background: #ffffff;
+    color: #263449;
+    padding: 10px 15px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+body.dark-mode .theme-btn {
+    background: #374151;
+    border-color: #4b5563;
+    color: white;
+}
+
 CSSEOF
 
 # Membuat halaman HTML dashboard
@@ -511,11 +599,17 @@ cat << HTMLEOF > "$WEB_DIR/index.html"
     <main class="main">
 
         <header class="topbar">
-            <div>
-                <h1>Weather Analytics</h1>
-                <p>Monitoring cuaca Surabaya dan aktivitas web server</p>
-            </div>
-            <div class="status">● SYSTEM HEALTHY</div>
+           <div>
+               <h1>Weather Analytics</h1>
+               <p>Monitoring cuaca Surabaya dan aktivitas web server</p>
+           </div>
+
+           <div style="display:flex; align-items:center; gap:12px;">
+              <button class="theme-btn" id="theme-toggle">
+                 🌙 Dark Mode
+              </button>
+              <div class="status">● SYSTEM HEALTHY</div>
+           </div>
         </header>
 
         <section class="welcome">
@@ -649,6 +743,38 @@ cat << HTMLEOF > "$WEB_DIR/index.html"
 </div>
 
 <script>
+// =========================
+// DARK MODE TOGGLE
+// =========================
+
+const themeButton = document.getElementById("theme-toggle");
+const savedTheme = localStorage.getItem("wsoj-theme");
+
+// Memulihkan pilihan tema sebelumnya
+if (savedTheme === "dark") {
+    document.body.classList.add("dark-mode");
+    themeButton.textContent = "☀️ Light Mode";
+}
+
+// Mengatur tombol Dark Mode
+themeButton.addEventListener("click", function () {
+    document.body.classList.toggle("dark-mode");
+
+    const darkModeActive = document.body.classList.contains("dark-mode");
+
+    if (darkModeActive) {
+        themeButton.textContent = "☀️ Light Mode";
+        localStorage.setItem("wsoj-theme", "dark");
+    } else {
+        themeButton.textContent = "🌙 Dark Mode";
+        localStorage.setItem("wsoj-theme", "light");
+    }
+});
+
+// =========================
+// CHART DATA
+// =========================
+
 const chartData = {
     temperature: {
         title: "Temperature Overview",
@@ -663,6 +789,10 @@ const chartData = {
         points: "$CHART_WIND_POINTS"
     }
 };
+
+// =========================
+// CHART INTERACTION
+// =========================
 
 const chartTitle = document.getElementById("chart-title");
 const chartLine = document.getElementById("chart-line");
