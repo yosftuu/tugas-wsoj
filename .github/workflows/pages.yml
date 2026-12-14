@@ -1,0 +1,53 @@
+name: Deploy Dashboard ke GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  schedule:
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Siapkan dependensi dan folder
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq jq curl netcat-openbsd
+          mkdir -p logs data/raw data/clean data/archive _site
+          sudo mkdir -p /var/log/apache2 /var/www/pipeline /opt/pipeline/logs
+          sudo chmod -R 777 /var/www/pipeline /opt/pipeline/logs
+          echo '127.0.0.1 - - [14/Dec/2026:06:00:00 +0700] "GET / HTTP/1.1" 200 1024 "-" "GitHub-Actions"' | sudo tee /var/log/apache2/access.log > /dev/null
+
+      - name: Jalankan pipeline dan generate web
+        run: |
+          bash scripts/ingest.sh
+          bash scripts/transform.sh
+          bash scripts/04_generate_web.sh
+          cp -r /var/www/pipeline/* _site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
