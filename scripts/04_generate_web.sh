@@ -153,17 +153,32 @@ body {
     display: block;
     padding: 13px 14px;
     margin-bottom: 7px;
-    border-radius: 9px;
+    border-radius: 10px;
     color: #68778c;
     text-decoration: none;
     font-size: 14px;
+    font-weight: 550;
+    transition: all 0.25s ease;
+}
+
+.nav-item:hover {
+    background: #edf3ff;
+    color: #5d87ff;
+    transform: translateX(4px);
 }
 
 .nav-item.active {
-    background: #5d87ff;
+    background: linear-gradient(110deg, #5d87ff, #4771e8);
     color: white;
     font-weight: 650;
+    box-shadow: 0 4px 12px rgba(93, 135, 255, 0.22);
 }
+
+body.dark-mode .nav-item:hover {
+    background: #374151;
+    color: #93b4ff;
+}
+
 
 /* MAIN CONTENT */
 .main {
@@ -177,18 +192,38 @@ body {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 30px;
+    padding-bottom: 18px;
     gap: 15px;
+    border-bottom: 1px solid #e9eef5;
+}
+
+body.dark-mode .topbar {
+    border-bottom-color: #374151;
 }
 
 .topbar h1 {
-    font-size: 25px;
+    font-size: 27px;
+    font-weight: 750;
+    letter-spacing: -0.7px;
+    color: #1e293b;
     margin: 0;
+    line-height: 1.3;
+}
+
+body.dark-mode .topbar h1 {
+    color: #f1f5f9;
 }
 
 .topbar p {
     color: #8793a5;
-    margin: 7px 0 0;
+    margin: 8px 0 0;
     font-size: 13px;
+    line-height: 1.6;
+    font-weight: 450;
+}
+
+body.dark-mode .topbar p {
+    color: #9ca3af;
 }
 
 .status {
@@ -202,13 +237,28 @@ body {
 
 /* WELCOME */
 .welcome {
-    background: linear-gradient(110deg, #e8f1ff, #f0f6ff);
-    border-radius: 15px;
-    padding: 23px 27px;
-    margin-bottom: 25px;
+    background: linear-gradient(120deg, #e4edff, #f2f6ff, #e8f3ff);
+    border: 1px solid #e0eaff;
+    border-radius: 18px;
+    padding: 27px 30px;
+    margin-bottom: 28px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    box-shadow: 0 5px 18px rgba(70, 110, 190, 0.07);
+    transition: all 0.25s ease;
+}
+
+.welcome:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 9px 22px rgba(70, 110, 190, 0.11);
+}
+
+/* DARK MODE WELCOME */
+body.dark-mode .welcome {
+    background: linear-gradient(120deg, #263750, #293b55, #263448);
+    border-color: #374b68;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.15);
 }
 
 .welcome h2 {
@@ -233,9 +283,15 @@ body {
 .card {
     background: #ffffff;
     border: 1px solid #edf0f5;
-    border-radius: 13px;
-    padding: 21px;
-    box-shadow: 0 3px 12px rgba(30, 50, 80, 0.035);
+    border-radius: 16px;
+    padding: 23px;
+    box-shadow: 0 4px 15px rgba(30, 50, 80, 0.045);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(30, 50, 80, 0.09);
 }
 
 .card-top {
@@ -282,10 +338,16 @@ body {
 .panel {
     background: #ffffff;
     border: 1px solid #edf0f5;
-    border-radius: 13px;
-    padding: 23px;
-    box-shadow: 0 3px 12px rgba(30, 50, 80, 0.035);
+    border-radius: 16px;
+    padding: 25px;
+    box-shadow: 0 4px 15px rgba(30, 50, 80, 0.045);
     min-width: 0;
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.panel:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(30, 50, 80, 0.08);
 }
 
 .panel h3 {
@@ -327,20 +389,40 @@ body {
 }
 
 .chart-btn {
-    padding: 8px 14px;
+    padding: 9px 16px;
     border: 1px solid #dbe3f0;
-    border-radius: 8px;
+    border-radius: 10px;
     background: #ffffff;
     color: #475569;
     cursor: pointer;
     font-size: 12px;
+    font-weight: 600;
+    transition: all 0.25s ease;
 }
 
-.chart-btn:hover,
+.chart-btn:hover {
+    background: #edf3ff;
+    color: #5d87ff;
+    border-color: #5d87ff;
+    transform: translateY(-2px);
+}
 .chart-btn.active {
-    background: #5d87ff;
+    background: linear-gradient(110deg, #5d87ff, #4771e8);
     color: #ffffff;
     border-color: #5d87ff;
+    box-shadow: 0 4px 10px rgba(93, 135, 255, 0.2);
+}
+
+/* DARK MODE TOMBOL GRAFIK */
+body.dark-mode .chart-btn {
+    background: #374151;
+    color: #d1d5db;
+    border-color: #4b5563;
+}
+
+body.dark-mode .chart-btn.active {
+    background: #4771e8;
+    color: white;
 }
 
 .chart-area {
@@ -367,29 +449,60 @@ body {
 
 table {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     margin-top: 17px;
     min-width: 550px;
 }
 
 th {
-    background: #f6f8fc;
-    color: #748197;
+    background: #f1f5fb;
+    color: #64748b;
     font-size: 12px;
     font-weight: 700;
     text-align: left;
-    padding: 14px;
+    padding: 15px;
+    border-bottom: 1px solid #e2e8f0;
 }
 
 td {
-    padding: 14px;
+    padding: 15px;
     border-bottom: 1px solid #edf0f5;
     font-size: 13px;
     color: #536176;
+    transition: background 0.2s ease;
+}
+
+tbody tr:nth-child(even) {
+    background: #f9fbff;
+}
+
+tbody tr:hover {
+    background: #edf3ff;
 }
 
 tr:last-child td {
     border-bottom: none;
+}
+
+/* DARK MODE TABEL */
+body.dark-mode th {
+    background: #293548;
+    color: #cbd5e1;
+    border-bottom-color: #3b475a;
+}
+
+body.dark-mode td {
+    color: #cbd5e1;
+    border-bottom-color: #374151;
+}
+
+body.dark-mode tbody tr:nth-child(even) {
+    background: #202b3b;
+}
+
+body.dark-mode tbody tr:hover {
+    background: #303e53;
 }
 
 /* DOWNLOAD BUTTONS */
@@ -404,13 +517,24 @@ tr:last-child td {
     display: inline-flex;
     align-items: center;
     gap: 9px;
-    padding: 11px 16px;
-    border-radius: 8px;
-    background: #5d87ff;
+    padding: 12px 19px;
+    border-radius: 10px;
+    background: linear-gradient(110deg, #5d87ff, #4771e8);
     color: white;
     text-decoration: none;
     font-size: 13px;
     font-weight: 650;
+    box-shadow: 0 4px 12px rgba(93, 135, 255, 0.2);
+    transition: all 0.25s ease;
+}
+
+.btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 7px 18px rgba(93, 135, 255, 0.3);
+}
+
+.btn:active {
+    transform: translateY(0);
 }
 
 .btn-green {
@@ -494,6 +618,10 @@ body.dark-mode .table-panel {
     background: #1f2937;
     border-color: #374151;
     color: #e5e7eb;
+}
+
+body.dark-mode .card:hover {
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
 }
 
 body.dark-mode .brand,
